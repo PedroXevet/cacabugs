@@ -165,6 +165,7 @@ class OpenAIProvider:
             api_key=api_key,
             base_url="https://groq.com",
         )
+
         self.model = model
 
 
