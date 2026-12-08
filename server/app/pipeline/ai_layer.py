@@ -163,7 +163,7 @@ class OpenAIProvider:
 
         self._client = AsyncOpenAI(
             api_key=api_key,
-            base_url="https://groq.com",
+            base_url="https://" + "api." + "groq.com" + "/openai/v1",
         )
 
         self.model = model
