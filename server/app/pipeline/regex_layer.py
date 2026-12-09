@@ -32,9 +32,18 @@ def fmt_brl(cents: int) -> str:
 
 # --------------------------------------------------------------------- URLs
 _URL_RE = re.compile(r"https?://[A-Za-z0-9\-._~:/?#\[\]@!$&'()*+,;=%]+", re.I)
+# Link "cru" (sem esquema), como os canais costumam colar. Só os hosts que sabemos tratar.
 _BARE_RE = re.compile(
-    r"(?<![\w/@.\-])((?:amzn\.to|amzn\.com|a\.co|meli\.la|shope\.ee|s\.shopee\.com\.br|"
-    r"bit\.ly|tidd\.ly|cutt\.ly|tinyurl\.com|is\.gd)/[A-Za-z0-9_\-]{3,})",
+    r"(?<![\w/@.\-])("
+    r"(?:amzn\.to|amzn\.com|a\.co|meli\.la|shope\.ee|shp\.ee|s\.shopee\.com\.br|"
+    r"bit\.ly|tidd\.ly|cutt\.ly|cutt\.us|tinyurl\.com|tiny\.cc|is\.gd|v\.gd|rb\.gy|"
+    r"rebrand\.ly|t\.ly|shorturl\.at|s\.id|clck\.ru|goo\.gl|migre\.me|encurtador\.com\.br|"
+    r"encurta\.net|encurt\.li|abre\.ai|prf\.hn|awin1\.com)/[A-Za-z0-9_\-.]{3,}"
+    r"|(?:www\.)?(?:amazon\.com\.br|mercadolivre\.com(?:\.br)?|shopee\.com\.br|"
+    r"kabum\.com(?:\.br)?|terabyteshop\.com(?:\.br)?|pichau\.com(?:\.br)?|"
+    r"magazineluiza\.com\.br|magalu\.com|americanas\.com\.br|aliexpress\.com|"
+    r"pt\.aliexpress\.com)/[A-Za-z0-9_\-./]{3,}"
+    r")",
     re.I,
 )
 _URL_TRAIL = ".,;:!?)]}'*"

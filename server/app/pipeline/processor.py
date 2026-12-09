@@ -39,6 +39,7 @@ from app.pipeline.ai_types import AIError, AIOffer, AIProvider, AIResult
 from app.pipeline.decision import Decision, Facts, decide
 from app.pipeline.normalize import canonical_key_from_tokens, key_tokens
 from app.pipeline.regex_layer import RegexResult, extract, fmt_brl, norm
+from app.pipeline.unshorten import Unshortener
 
 log = logging.getLogger(__name__)
 _CONDITIONS = ("new", "used", "refurbished", "unknown")
@@ -81,6 +82,7 @@ class Processor:
         persister: Persister,
         dispatcher: Dispatcher,
         metrics: Optional[Metrics] = None,
+        unshortener: Optional[Unshortener] = None,
     ) -> None:
         self.cfg = cfg
         self.cache = cache
@@ -88,6 +90,7 @@ class Processor:
         self.persister = persister
         self.dispatcher = dispatcher
         self.metrics = metrics or Metrics()
+        self.unshortener = unshortener or Unshortener()
         self._ai_sem = asyncio.Semaphore(max(1, cfg.ai_concurrency))
         self._bg: set = set()
 
@@ -109,7 +112,7 @@ class Processor:
 
         rx = extract(m.text, m.extra_urls, m.struck_texts)          # camada 1
         t_regex = _utcnow()
-        infos = self._store_urls(rx)
+        infos = await self._store_urls(rx)
         bundle = MessageBundle(
             source_id=m.source_id, tg_message_id=m.message_id, tg_sent_at=m.sent_at,
             received_at=m.received_at, body=m.text[:4000], has_media=m.has_media,
@@ -152,10 +155,17 @@ class Processor:
         self._submit_and_dispatch(bundle, pending)
 
     # ----------------------------------------------------------- helpers
-    def _store_urls(self, rx: RegexResult) -> list:
+    async def _store_urls(self, rx: RegexResult) -> list:
         out, seen = [], set()
         for u in rx.urls:
             info = urlmod.analyze(u, self.cache.domain_map, self.cache.shorteners)
+            if info is not None and self.unshortener.needs_resolution(info):
+                # encurtador sem destino legível: só o HTTP revela a loja (quando ligado)
+                final = await self.unshortener.resolve(info.url)
+                if final:
+                    resolved = urlmod.analyze(final, self.cache.domain_map, self.cache.shorteners)
+                    if resolved is not None:
+                        info = resolved
             if info is not None and info.url_hash not in seen:
                 seen.add(info.url_hash)
                 out.append(info)

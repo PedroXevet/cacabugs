@@ -3,9 +3,15 @@ from app.pipeline.normalize import canonical_key, key_tokens, similarity
 from app.pipeline.regex_layer import extract, fmt_brl, to_cents
 
 DOMAINS = {
-    "amazon.com.br": "amazon", "amzn.to": "amazon",
-    "mercadolivre.com.br": "mercadolivre", "meli.la": "mercadolivre",
-    "shopee.com.br": "shopee", "kabum.com.br": "kabum", "magazineluiza.com.br": "magalu",
+    "amazon.com.br": "amazon", "amzn.to": "amazon", "amzn.com": "amazon", "a.co": "amazon",
+    "mercadolivre.com.br": "mercadolivre", "mercadolivre.com": "mercadolivre", "meli.la": "mercadolivre",
+    "shopee.com.br": "shopee", "shope.ee": "shopee", "shp.ee": "shopee",
+    "kabum.com.br": "kabum",
+    "terabyteshop.com.br": "terabyteshop",
+    "pichau.com.br": "pichau",
+    "magazineluiza.com.br": "magalu", "magalu.com": "magalu",
+    "aliexpress.com": "aliexpress", "pt.aliexpress.com": "aliexpress",
+    "americanas.com.br": "americanas",
 }
 
 
@@ -109,6 +115,67 @@ def test_mercadolivre_and_others():
     assert k.external_id == "123456"
     m = U.analyze("https://www.magazineluiza.com.br/notebook-x/p/237445500/in/note/", DOMAINS)
     assert m.external_id == "237445500"
+
+
+def test_hardware_stores_ext_ids_and_clean_canonical():
+    t = U.analyze("https://www.terabyteshop.com.br/produto/37423/combo-gamer-ninja-squad?p=139255", DOMAINS)
+    assert t.store_id == "terabyteshop" and t.external_id == "37423"
+    assert t.canonical == "https://terabyteshop.com.br/produto/37423/combo-gamer-ninja-squad"
+    p = U.analyze(
+        "https://www.pichau.com.br/placa-de-video-pny-geforce-rtx-5070-12gb-vcg507012tfxxpb1-o"
+        "?affiliated_code=5cf32f&utm_source=meupcnet",
+        DOMAINS,
+    )
+    assert p.store_id == "pichau"
+    assert p.external_id == "placa-de-video-pny-geforce-rtx-5070-12gb-vcg507012tfxxpb1-o"
+    assert "affiliated_code" not in p.canonical and "utm_" not in p.canonical
+    a = U.analyze("https://pt.aliexpress.com/item/1005001234567890.html?spm=a2g0o", DOMAINS)
+    assert a.store_id == "aliexpress" and a.external_id == "1005001234567890"
+    am = U.analyze("https://www.americanas.com.br/iphone-18-pro-512gb-glacial-1789388f40ri9490/p", DOMAINS)
+    assert am.store_id == "americanas" and am.external_id == "iphone-18-pro-512gb-glacial-1789388f40ri9490"
+
+
+def test_affiliate_redirector_is_unwrapped_without_network():
+    # Awin carrega a loja de destino na query (`ued` e, em links antigos, `p`)
+    i = U.analyze(
+        "https://www.awin1.com/cread.php?awinmid=17729&awinaffid=123"
+        "&ued=https%3A%2F%2Fwww.kabum.com.br%2Fproduto%2F987654%2Frtx-4070",
+        DOMAINS,
+    )
+    assert i.store_id == "kabum" and i.external_id == "987654" and not i.is_short
+    assert i.url.startswith("https://www.awin1.com")        # link original preservado
+    j = U.analyze(
+        "https://www.awin1.com/cread.php?awinmid=1&awinaffid=2"
+        "&p=https%3A%2F%2Fwww.pichau.com.br%2Fplaca-de-video-rtx-4070-12gb",
+        DOMAINS,
+    )
+    assert j.store_id == "pichau"
+    # Partnerize (prf.hn) carrega o destino no path: .../destination:<url-encoded>
+    k = U.analyze(
+        "https://prf.hn/click/camref:1100l123/destination:"
+        "https%3A%2F%2Fwww.terabyteshop.com.br%2Fproduto%2F123%2Fssd",
+        DOMAINS,
+    )
+    assert k.store_id == "terabyteshop" and k.external_id == "123"
+    # sem destino embutido: segue como encurtador (a unshorten.py pode resolver via HTTP)
+    assert U.analyze("https://www.awin1.com/cread.php?awinmid=1&awinaffid=2", DOMAINS).is_short
+
+
+def test_unknown_channel_redirector_stays_a_candidate():
+    i = U.analyze(
+        "https://go.canalpromo.link/abc123?utm_source=tg&u=https%3A%2F%2Fwww.kabum.com.br%2Fproduto%2F1",
+        DOMAINS,
+    )
+    assert i is not None and i.store_id is None and "u=" in i.canonical
+
+
+def test_bare_links_from_store_hosts():
+    r = extract("RTX 4070 por R$ 3.499 https://kabum.com.br/produto/123/placa")
+    assert r.urls == ["https://kabum.com.br/produto/123/placa"]
+    r2 = extract("Steam Deck OLED 2.399,00 pichau.com.br/steam-deck-oled-1tb-512gb")
+    assert "https://pichau.com.br/steam-deck-oled-1tb-512gb" in r2.urls
+    r3 = extract("Cupom MELI10 meli.la/AbC123")
+    assert "https://meli.la/AbC123" in r3.urls
 
 
 def test_short_and_ignored_links():

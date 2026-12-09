@@ -10,6 +10,11 @@ import sys
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1]))
 
+# Console do Windows (cp1252) não aceita ✓/✗: força UTF-8 para o script não quebrar no print.
+for _stream in (sys.stdout, sys.stderr):
+    if hasattr(_stream, "reconfigure"):
+        _stream.reconfigure(encoding="utf-8", errors="replace")
+
 from app.pipeline import urls as urlmod  # noqa: E402
 from app.pipeline.regex_layer import extract, find_prices, fmt_brl  # noqa: E402
 
@@ -17,7 +22,10 @@ from app.pipeline.regex_layer import extract, find_prices, fmt_brl  # noqa: E402
 DOMAINS = {
     "amazon.com.br": "amazon", "amzn.to": "amazon", "amzn.com": "amazon", "a.co": "amazon",
     "mercadolivre.com.br": "mercadolivre", "mercadolivre.com": "mercadolivre", "meli.la": "mercadolivre",
-    "shopee.com.br": "shopee", "shope.ee": "shopee", "kabum.com.br": "kabum",
+    "shopee.com.br": "shopee", "shope.ee": "shopee",
+    "kabum.com.br": "kabum", "kabum.com": "kabum",
+    "terabyteshop.com.br": "terabyteshop", "terabyteshop.com": "terabyteshop",
+    "pichau.com.br": "pichau", "pichau.com": "pichau",
     "magazineluiza.com.br": "magalu", "magalu.com": "magalu",
 }
 

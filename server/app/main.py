@@ -16,6 +16,7 @@ from app.notify.dispatcher import LogDispatcher
 from app.api.server import start_api
 from app.pipeline.ai_layer import build_provider
 from app.pipeline.processor import Processor
+from app.pipeline.unshorten import Unshortener
 from app.telegram.client import TelegramListener
 from app.telegram.sources import SourceManager
 from app.voice.rules_parser import VoiceService
@@ -43,7 +44,12 @@ async def amain() -> int:
     metrics = Metrics()
     persister = QueuePersister(db, workers=cfg.persist_workers)
     ai = build_provider(cfg)
-    processor = Processor(cfg, cache, ai, persister, LogDispatcher(db), metrics)
+    unshortener = Unshortener(
+        enabled=cfg.unshorten_enabled,
+        timeout_s=cfg.unshorten_timeout_s,
+        max_hops=cfg.unshorten_max_hops,
+    )
+    processor = Processor(cfg, cache, ai, persister, LogDispatcher(db), metrics, unshortener)
 
     listener = TelegramListener(cfg, cache, processor)
     await listener.connect()
@@ -91,6 +97,7 @@ async def amain() -> int:
         t.cancel()
     await asyncio.gather(*tasks, return_exceptions=True)
     await persister.drain()
+    await unshortener.close()
     if api_runner is not None:
         await api_runner.cleanup()
     await listener.close()

@@ -46,6 +46,9 @@ class Config:
     join_delay_s: float = 10.0             # pausa entre entradas em grupos (anti-flood)
     persist_workers: int = 4
     extra_shortener_hosts: tuple = ()
+    unshorten_enabled: bool = False        # segue redirect HTTP de encurtador (custa 1 request/link)
+    unshorten_timeout_s: float = 4.0
+    unshorten_max_hops: int = 5
     log_level: str = "INFO"
 
     # voz -> regras (API HTTP usada pelo app)
@@ -94,6 +97,9 @@ class Config:
             join_delay_s=_num("JOIN_DELAY_S", 10.0),
             persist_workers=int(_num("PERSIST_WORKERS", 4)),
             extra_shortener_hosts=extra,
+            unshorten_enabled=_bool("UNSHORTEN_ENABLED", False),
+            unshorten_timeout_s=_num("UNSHORTEN_TIMEOUT_S", 4.0),
+            unshorten_max_hops=int(_num("UNSHORTEN_MAX_HOPS", 5)),
             log_level=os.getenv("LOG_LEVEL", "INFO").strip().upper(),
             stt_provider=stt,
             api_token=os.getenv("API_TOKEN", "").strip(),
