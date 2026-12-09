@@ -1,0 +1,17 @@
+# Python — bytecode e cache de import não entram no repositório
+__pycache__/
+*.py[cod]
+*.egg-info/
+
+# ambientes virtuais
+.venv/
+venv/
+
+# segredos e estado local do servidor
+.env
+*.session
+data/
+
+# sistema
+.DS_Store
+Thumbs.db
