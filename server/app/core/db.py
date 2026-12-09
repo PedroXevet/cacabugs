@@ -72,11 +72,11 @@ class Database:
 
     async def load_stores(self) -> list:
         rows = await self.pool.fetch(
-            "select id, domains, pix_enabled, max_unpaid_pix_per_hour, max_unpaid_pix_per_day, is_active from stores"
+            "select id, name, domains, pix_enabled, max_unpaid_pix_per_hour, max_unpaid_pix_per_day, is_active from stores"
         )
         return [
             StoreInfo(r["id"], tuple(r["domains"]), r["pix_enabled"], r["max_unpaid_pix_per_hour"],
-                      r["max_unpaid_pix_per_day"], r["is_active"])
+                      r["max_unpaid_pix_per_day"], r["is_active"], r["name"])
             for r in rows
         ]
 

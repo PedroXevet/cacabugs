@@ -34,6 +34,7 @@ class StoreInfo:
     max_unpaid_per_hour: int = 2
     max_unpaid_per_day: int = 5
     is_active: bool = True
+    name: Optional[str] = None                 # rótulo bonito para o alerta ("KaBuM!")
 
 
 @dataclass(frozen=True)

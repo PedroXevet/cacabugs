@@ -117,3 +117,14 @@ def test_short_link_resolves_to_store_before_ai():
     offer = pers.bundles[0].offers[0]
     assert offer.store_id == "kabum"
     assert offer.price_cents == 349900
+
+
+def test_store_label_prefers_stores_name_then_id_then_host():
+    cache, proc, _ai, _pers = _build(FakeUnshortener({}))
+    # sem nome no banco: cai para o id
+    assert proc._store_label("kabum", "kabum.com.br") == "kabum"
+    # com nome: é esse que sai no texto do alerta
+    cache.stores["kabum"] = StoreInfo("kabum", ("kabum.com.br",), name="KaBuM!")
+    assert proc._store_label("kabum", "kabum.com.br") == "KaBuM!"
+    # loja desconhecida: mostra o host do link
+    assert proc._store_label(None, "go.canalpromo.link") == "go.canalpromo.link"

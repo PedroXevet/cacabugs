@@ -369,10 +369,17 @@ class Processor:
         if dec.actionable:
             pending.append((len(bundle.offers) - 1, self._action_event(facts, dec, info)))
 
+    def _store_label(self, store_id: Optional[str], host: str) -> str:
+        """Nome de exibição da loja: `stores.name` > store_id > host do link."""
+        st = self.cache.stores.get(store_id) if store_id else None
+        if st is not None and st.name:
+            return st.name
+        return store_id or host
+
     def _action_event(self, facts: Facts, dec: Decision, info) -> ActionEvent:
         name = facts.product.name if facts.product else facts.title
         price = fmt_brl(facts.price_cents)
-        store = facts.store_id or info.host
+        store = self._store_label(facts.store_id, info.host)
         sev = dec.severity or "high"
         if sev == "critical" and not self.cache.settings.critical_alerts_enabled:
             sev = "high"
